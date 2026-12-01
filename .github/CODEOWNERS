@@ -1,0 +1,7 @@
+# Supply-chain-sensitive paths: changes here run in CI/build or ship in artifacts.
+/.github/                @mferretti
+/gradle/                 @mferretti
+/gradlew                 @mferretti
+/gradlew.bat             @mferretti
+*.gradle.kts             @mferretti
+/Dockerfile              @mferretti
