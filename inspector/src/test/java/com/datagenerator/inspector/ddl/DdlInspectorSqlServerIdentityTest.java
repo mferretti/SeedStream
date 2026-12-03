@@ -261,7 +261,7 @@ class DdlInspectorSqlServerIdentityTest {
 
   @Test
   void shouldRetainIdentityColumnInCompositePrimaryKey(@TempDir Path dir) throws IOException {
-    // guard, passes today: only single-column identity PKs are omitted (same as GENERATED ALWAYS)
+    // guard: a composite-key member is kept (same as GENERATED ALWAYS)
     Inspection in =
         inspect(
             dir,
@@ -333,18 +333,18 @@ class DdlInspectorSqlServerIdentityTest {
     assertThat(indexed.warnings()).noneMatch(w -> w.contains("IDENTITY"));
   }
 
-  // --- regression: GENERATED ALWAYS behaviour (#215) unchanged, incl. non-PK ---
+  // --- GENERATED ALWAYS follows the same non-PK rule as IDENTITY (#466) ---
 
   @Test
-  void shouldKeepGeneratedAlwaysNonPkIdentityColumnUnchanged(@TempDir Path dir) throws IOException {
-    // guard, passes today: the shared path must not start omitting non-PK GENERATED ALWAYS
+  void shouldOmitGeneratedAlwaysNonPkIdentityColumnLikeIdentity(@TempDir Path dir)
+      throws IOException {
     Inspection in =
         inspect(
             dir,
             "CREATE TABLE t (id BIGINT PRIMARY KEY, seq BIGINT GENERATED ALWAYS AS IDENTITY,"
                 + " n INT);");
 
-    assertThat(datatypesOf(in, "t")).containsKeys("id", "seq", "n");
+    assertThat(datatypesOf(in, "t")).containsKeys("id", "n").doesNotContainKey("seq");
   }
 
   private Path write(Path dir, String ddl) throws IOException {

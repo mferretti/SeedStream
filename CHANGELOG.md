@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Lower memory footprint on the file/NDJSON write path** — the coalescing write path now serializes each chunk (default 256 records) in a single streaming pass through a per-worker reused buffer (`DestinationAdapter.serializeChunk`) instead of serializing each record to its own `byte[]` and concatenating them. **Output is byte-for-byte identical** (pinned by a raw-SHA-256 golden across thread counts); only allocation changes: **−76% bytes allocated per chunk** (152,377 → 36,625 B/op in JMH, ≈595 → 143 B/record), allocation rate −69%, with ~28% higher serialization throughput as a side effect. This is a footprint optimization for running many generation jobs in one shared (cloud) process. The previous `coalesce` / `ChunkFolder` fold path is now deprecated but retained. Detail in `docs/MEMORY-PROFILING.md`.
 
 ### Fixed
+- **`inspect` kept `GENERATED ALWAYS AS IDENTITY` columns outside the primary key (#466)** — #215 omitted such a column only when it was the single-column primary key, so `CREATE TABLE t (i int GENERATED ALWAYS AS IDENTITY, v int)` (or the same column added with `ALTER … ADD GENERATED ALWAYS AS IDENTITY`) came out as `int[...]` and every insert failed with `cannot insert a non-DEFAULT value into column "i"`. The column is now omitted whatever its key status, with the same warning, like SQL Server `IDENTITY` (#444). A column an FK references, or one inside a composite primary key, is kept with a #400 warning as before.
+- **`inspect` modelled tables inside T-SQL routine bodies (#469)** — a `;` inside a `CREATE|ALTER PROC|PROCEDURE|FUNCTION|TRIGGER` body without `$$` ended the statement, so a `CREATE TABLE` later in the body became a structure for a table that does not exist, with no warning. In a script batched with `GO`, such a routine now runs to the next `GO` or end of file (T-SQL requires a routine to be alone in its batch). Scripts without `GO` — PostgreSQL, MySQL, Oracle — split as before, so a body-less PostgreSQL `CREATE TRIGGER … EXECUTE FUNCTION f();` never swallows the next statement.
 - **A failed batch insert was re-run on `flush()` / `close()` (#498)** — after `executeBatch` failed, the batch stayed buffered and a later `flush()` or `close()` executed it again. With `auto_commit` the batch's good rows were already committed, so the re-run duplicated them in tables without a primary key. The failed batch is now dropped and the open transaction rolled back (non-auto-commit); later `flush()` / `close()` still fail, with `an earlier batch insert ... failed` and the original error as cause, without touching the database again.
 - **Database destination quotes table and column names when needed (#446)** — `Order Details`, a table called `order`, or a column called `user` couldn't be written. They are now quoted automatically, using the driver's quote character, in `INSERT` and `TRUNCATE`. `table` can be schema-qualified, and `quote_identifiers: true` keeps exact case for names such as `"Orders"`. Plain names are sent as before, and quotes, `;` and other punctuation stay rejected.
 - **`inspect` emits `cycle[...]` for a key with a value list (#456)** — a text PRIMARY KEY or UNIQUE with a CHECK list or MySQL `ENUM` came out as `enum[...]`, which collides on the key however few rows you ask for. It now gets each value once, up to `--count` n, and a warning states the limit.
@@ -710,10 +712,8 @@ Not publicly released. Internal prototype for architecture validation.
 
 ## Roadmap
 
-### v0.9.0 (Planned)
-- `unique` value type for collision-free generated keys, built on a per-record index context (#212)
-- Self-referencing foreign keys (#213)
-- Statistical distributions (normal, Zipfian, exponential)
+### Later (unscheduled)
+- Statistical distributions (normal, Zipfian, exponential) (#85)
 - Binary FMR serializer (ISO/IEC 19794-2, pending spec access)
 
 ### v1.0.0 (Planned)
