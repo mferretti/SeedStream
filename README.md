@@ -67,8 +67,9 @@ High-performance, seed-based test data generator for enterprise applications. Ge
 - 🌍 **Locale-Aware**: locale-specific data via Datafaker (Italian names, US addresses, etc.) — pick a locale with `geolocation`; coverage comes from Datafaker
 - 📝 **Multiple Formats**: JSON (NDJSON), CSV (RFC 4180), Protobuf (binary), Avro (OCF + Confluent Schema Registry wire format), CBEFF (biometric envelope)
 - 💾 **Multiple Destinations**: File (NIO, gzip), Kafka (SASL/SSL, async/sync), JDBC databases (HikariCP, nested decomposition — integration-tested against Postgres, MySQL, Oracle, and SQL Server)
-- 🔗 **Foreign Key References**: `ref[table.field, min..count]` — FK columns that scale automatically with `--count`
-- 🔑 **Unique Keys**: `serial`, `unique[min..max]` / `unique[1..count]`, `unique[group, min..max]` — auto-increment, collision-free, and composite keys, all deterministic on any thread count
+- 🔗 **Foreign Key References**: `ref[table.field]` — the pool follows the parent's key and row count (from a `counts` file or `--counts`); `ref[t.c]` inside `t` is a self-reference to an earlier row; explicit `ref[table.field, min..max]` still works
+- 🔑 **Unique Keys**: `serial`, `serial[min..max]`, `unique[min..max]` / `unique[1..count]`, `unique[group, min..max]` — auto-increment, collision-free, and composite keys, all deterministic on any thread count
+- 🧩 **Field options**: `nullable: <rate>` for real NULLs, `max_length` / `length_unit` to fit a column, `cycle[a,b,c]` for lookup tables with each value once — none of them change other fields' values
 - ⚙️ **YAML Configuration**: Declarative structure and job definitions — no code required
 - 🔌 **Extensible Type System**: 52 canonical Datafaker semantic types + 33 aliases, with runtime registration (`DatafakerRegistry`)
 - 🔍 **Schema Inspection**: Bootstrap structure YAML from an existing OpenAPI 3.x spec, JSON Schema, SQL DDL, or compiled Protobuf descriptor set — no hand-writing required
@@ -317,7 +318,7 @@ data:
 
 Fields with **no comment** were mapped from explicit schema information (declared SQL types, OpenAPI `format`, `enum`, numeric bounds) and don't need review. The CLI summary reports the total count: `inspect complete: 3 written, 0 skipped, 2 fields flagged for review (commented)`.
 
-**Foreign keys → flat references by default**: each foreign key becomes a scalar `ref[parent_table.column, 1..count]` on the child structure, so every table maps to its own independent, joinable dataset that scales with `--count`. For `customer → invoice → invoice_item` that is three flat structures (`invoice.customer_id: ref[customer.id, 1..count]`, `invoice_item.invoice_id: ref[invoice.id, 1..count]`).
+**Foreign keys → flat references by default**: each foreign key becomes a scalar `ref[parent_table.column]` on the child structure, so every table maps to its own independent, joinable dataset. For `customer → invoice → invoice_item` that is three flat structures (`invoice.customer_id: ref[customer.id]`, `invoice_item.invoice_id: ref[invoice.id]`). The pool comes from the parent's key and row count: `inspect -o <dir>` also writes `<dir>/counts.yaml` with every table at a placeholder 100, and the job points at it with `counts:`. A single-column self-FK becomes a self-reference; FKs the engine cannot resolve (multi-column, unresolvable parent) keep the explicit `ref[parent_table.column, 1..count]` form.
 
 **Opt-in nesting** (`--nest`): the DDL inspector can invert `1:n` / `1:1` foreign keys into embedded documents — the same `customer → invoice → invoice_item` chain then emits a `customer` that carries `invoices: array[object[invoice], 1..10]` and an `invoice` that carries `invoice_items: array[object[invoice_item], 1..10]`:
 
