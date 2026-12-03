@@ -352,6 +352,39 @@ class SqlStatementSplitterTest {
   }
 
   @Test
+  void shouldKeepTsqlRoutineBodyWholeUntilGo() {
+    String body =
+        "CREATE TRIGGER tr ON x AFTER INSERT AS BEGIN SET NOCOUNT ON; CREATE TABLE q (i INT) END";
+    assertThat(splitter.split(body + "\nGO\nCREATE TABLE after_trig (id INT);"))
+        .containsExactly(body, "CREATE TABLE after_trig (id INT)");
+  }
+
+  @Test
+  void shouldKeepTsqlRoutineBodyWholeUntilEndOfFile() {
+    String body = "-- p\nCREATE PROCEDURE p AS BEGIN SELECT 1; SELECT 2; END";
+    assertThat(splitter.split("CREATE TABLE a (id INT);\nGO\n" + body))
+        .containsExactly("CREATE TABLE a (id INT)", body);
+  }
+
+  @Test
+  void shouldStillSplitNonRoutineStatementsOnSemicolonInGoScript() {
+    assertThat(splitter.split("CREATE TABLE a (id INT); CREATE TABLE b (id INT);\nGO\n"))
+        .containsExactly("CREATE TABLE a (id INT)", "CREATE TABLE b (id INT)");
+  }
+
+  @Test
+  void shouldSplitAfterRoutineOnSemicolonWithoutGoBatches() {
+    // PostgreSQL: no GO anywhere, so a routine statement still ends at ';'
+    assertThat(
+            splitter.split(
+                "CREATE TRIGGER t BEFORE INSERT ON x FOR EACH ROW EXECUTE FUNCTION f();"
+                    + " CREATE TABLE y (id INT);"))
+        .containsExactly(
+            "CREATE TRIGGER t BEFORE INSERT ON x FOR EACH ROW EXECUTE FUNCTION f()",
+            "CREATE TABLE y (id INT)");
+  }
+
+  @Test
   void shouldKeepBackslashLineInsideDollarQuotedBody() {
     String sql = "CREATE FUNCTION f() RETURNS int AS $$\n\\connect db\n$$ LANGUAGE sql";
     assertThat(splitter.split(sql)).containsExactly(sql);

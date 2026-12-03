@@ -335,8 +335,8 @@ class DdlInspectorColumnTypesTest {
     Inspection inspection =
         inspect(dir, "CREATE TABLE t (id NUMBER(10) GENERATED ALWAYS AS IDENTITY, n INT);");
 
-    assertThat(datatypesOf(inspection, "t"))
-        .containsExactlyInAnyOrderEntriesOf(Map.of("id", INT, "n", INT));
+    // GENERATED ALWAYS: the DB assigns id, so it is omitted (#466)
+    assertThat(datatypesOf(inspection, "t")).containsExactlyInAnyOrderEntriesOf(Map.of("n", INT));
   }
 
   @Test

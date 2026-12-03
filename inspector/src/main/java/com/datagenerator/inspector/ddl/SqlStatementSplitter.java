@@ -18,6 +18,7 @@ package com.datagenerator.inspector.ddl;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Character-state-machine that splits a multi-statement SQL script into individual statement
@@ -33,6 +34,11 @@ import java.util.List;
  *   <li>A line whose trimmed content is exactly {@code /} — Oracle SQL*Plus terminator; a division
  *       operator inside an expression is never at the top level of a line in isolation
  * </ul>
+ *
+ * <p>In a script batched with {@code GO} (T-SQL), a {@code CREATE [OR ALTER] | ALTER PROC |
+ * PROCEDURE | FUNCTION | TRIGGER} statement is not split at {@code ;}: T-SQL requires a routine to
+ * be alone in its batch, so its body runs to the next {@code GO} or end of file (#469). Scripts
+ * without {@code GO} (PostgreSQL, MySQL, Oracle) split routines at {@code ;} as before.
  *
  * <p>Outside quotes, comments and dollar bodies it also normalises what JSQLParser cannot digest: a
  * run of two or more empty lines collapses to a single newline (#436) and psql meta-command lines
@@ -55,6 +61,14 @@ import java.util.List;
  */
 public class SqlStatementSplitter {
 
+  /** A line holding only {@code GO}: the script uses T-SQL batches. */
+  private static final Pattern GO_LINE = Pattern.compile("(?im)^[ \\t]*GO[ \\t]*\\r?$");
+
+  /** Start of a T-SQL routine, checked on comment- and literal-free text. */
+  private static final Pattern TSQL_ROUTINE =
+      Pattern.compile(
+          "(?is)\\A\\s*(?:CREATE(?:\\s+OR\\s+ALTER)?|ALTER)\\s+(?:PROC|PROCEDURE|FUNCTION|TRIGGER)\\b");
+
   /** Splits {@code sql} into individual statement strings. */
   public List<String> split(String sql) {
     if (sql == null || sql.isBlank()) {
@@ -74,6 +88,7 @@ public class SqlStatementSplitter {
     private final int len;
     private final List<String> result = new ArrayList<>();
     private final StringBuilder stmt = new StringBuilder();
+    private final boolean goBatched;
 
     /**
      * Position in {@code stmt} where the current source line started; used to detect and strip a
@@ -86,6 +101,7 @@ public class SqlStatementSplitter {
     Scanner(String source) {
       this.sql = source;
       this.len = source.length();
+      this.goBatched = GO_LINE.matcher(source).find();
     }
 
     List<String> scan() {
@@ -340,8 +356,17 @@ public class SqlStatementSplitter {
       return true;
     }
 
-    /** Top-level {@code ;} statement boundary; the semicolon itself is not kept. */
+    /**
+     * Top-level {@code ;} statement boundary; the semicolon itself is not kept. Inside a T-SQL
+     * routine of a {@code GO} script it is part of the body and kept.
+     */
     private void consumeSemicolon() {
+      if (goBatched
+          && TSQL_ROUTINE.matcher(SqlScan.stripCommentsAndLiterals(stmt.toString())).find()) {
+        stmt.append(';');
+        i++;
+        return;
+      }
       emit(stmt.toString());
       stmt.setLength(0);
       currentLineStart = 0;

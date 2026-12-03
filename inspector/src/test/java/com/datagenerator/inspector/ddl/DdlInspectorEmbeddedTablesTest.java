@@ -778,6 +778,52 @@ class DdlInspectorEmbeddedTablesTest {
 
   // ------------------------------------------------------- helpers
 
+  /**
+   * #469: a {@code ;} inside a T-SQL routine body must not end the statement in a {@code GO}
+   * script, or the rest of the body (here a {@code CREATE TABLE}) becomes a false structure.
+   */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "CREATE TRIGGER tr ON base AFTER INSERT AS BEGIN SET NOCOUNT ON; CREATE TABLE q (i INT)"
+            + " END\nGO\n",
+        "CREATE PROCEDURE p AS BEGIN SELECT 1; CREATE TABLE q (i INT); END\nGO\n",
+        "CREATE OR ALTER PROC p AS BEGIN SELECT 1; CREATE TABLE q (i INT) END\nGO\n",
+        "ALTER FUNCTION f() RETURNS INT AS BEGIN DECLARE @x INT; CREATE TABLE q (i INT);"
+            + " RETURN 1; END\nGO\n",
+        // last batch, no trailing GO: the body runs to end of file
+        "CREATE TRIGGER tr ON base AFTER INSERT AS BEGIN SET NOCOUNT ON; CREATE TABLE q (i INT)"
+            + " END\n"
+      })
+  void shouldNotModelTableInsideTsqlRoutineBodyWithSemicolons(String routine, @TempDir Path dir) {
+    assertOnlyBase(dir, BASE + "GO\n" + routine);
+  }
+
+  @Test
+  void shouldModelTableAfterTsqlRoutineBatch(@TempDir Path dir) {
+    Inspection in =
+        inspectDdl(
+            dir,
+            BASE
+                + "GO\nCREATE TRIGGER tr ON base AFTER INSERT AS BEGIN SET NOCOUNT ON;"
+                + " CREATE TABLE q (i INT) END\nGO\nCREATE TABLE after_trig (id INT);\n");
+
+    assertThat(names(in)).containsExactly("base", "after_trig");
+  }
+
+  /** A PostgreSQL trigger has no body: the next statement must not be swallowed (#469). */
+  @Test
+  void shouldModelTableAfterBodylessPostgresTrigger(@TempDir Path dir) {
+    Inspection in =
+        inspectDdl(
+            dir,
+            BASE
+                + "CREATE TRIGGER t BEFORE INSERT ON base FOR EACH ROW EXECUTE FUNCTION f();\n"
+                + "CREATE TABLE after_trig (id INT);\n");
+
+    assertThat(names(in)).containsExactly("base", "after_trig");
+  }
+
   private static List<String> names(Inspection in) {
     return in.structures().stream().map(DataStructure::getName).toList();
   }

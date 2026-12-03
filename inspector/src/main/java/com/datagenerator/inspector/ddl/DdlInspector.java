@@ -935,18 +935,12 @@ public class DdlInspector {
   }
 
   /**
-   * DB-assigned columns: omit unless some FK references them. GENERATED ALWAYS identity is handled
-   * for single-column PKs only; SQL Server IDENTITY (#444) also for non-PK columns, as SQL Server
-   * rejects explicit values there too.
+   * DB-assigned columns ({@code GENERATED ALWAYS AS IDENTITY}, SQL Server {@code IDENTITY}): the
+   * database rejects explicit values whatever the column's key status (#444, #466), so they are
+   * omitted unless an FK references them or they belong to a composite primary key.
    */
   private void handleDbAssigned(
       TableInfo table, TableKeys keys, List<String> warnings, Map<String, Set<String>> referenced) {
-    Set<String> singlePks = new LinkedHashSet<>();
-    for (List<String> pk : keys.primary()) {
-      if (pk.size() == 1) {
-        singlePks.add(lower(pk.get(0)));
-      }
-    }
     Set<String> compositePk = new LinkedHashSet<>();
     keys.primary().stream()
         .filter(pk -> pk.size() > 1)
@@ -955,8 +949,7 @@ public class DdlInspector {
       String key = lower(column);
       boolean generatedAlways = keys.dbAssignedColumns().contains(key);
       boolean identity = keys.identityColumns().contains(key);
-      boolean singlePk = singlePks.contains(key);
-      if ((generatedAlways && singlePk) || identity) {
+      if (generatedAlways || identity) {
         String kind = generatedAlways ? "GENERATED ALWAYS AS IDENTITY" : "IDENTITY";
         Set<String> refs = referenced.get(lower(table.name()) + "." + key);
         boolean omit = refs == null && !compositePk.contains(key);
