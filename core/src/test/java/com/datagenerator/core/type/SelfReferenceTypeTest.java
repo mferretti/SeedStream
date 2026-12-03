@@ -86,8 +86,9 @@ class SelfReferenceTypeTest {
     SerialType originalKey = new SerialType(1);
     SelfReferenceType original = new SelfReferenceType("t.parent", "id", originalKey);
 
-    original.withKeyType(new SerialType(7));
+    SelfReferenceType copy = original.withKeyType(new SerialType(7));
 
+    assertThat(copy).isNotSameAs(original);
     assertThat(original.getKeyType()).isSameAs(originalKey);
   }
 
