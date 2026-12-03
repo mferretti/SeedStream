@@ -117,17 +117,12 @@ subprojects {
             // commons-lang3: compileClasspath resolves 3.14.0 (from AWS SDK transitive)
             // while runtimeClasspath correctly overrides to 3.21.0. Force 3.21.0 everywhere
             // so OWASP DC never sees 3.14.0 on any configuration.
-            "org.apache.commons:commons-lang3:3.21.0",
-            // httpcore5-h2: azure-identity -> msal4j pulls httpcore5 5.4.3 (patched) but its
-            // httpcore5-h2 sibling lags at 5.4, which is vulnerable to CVE-2026-54428
-            // (HPackDecoder unbounded header list) and CVE-2026-54399 (unbounded header
-            // length). Both are fixed in 5.4.3. Align h2 with the core artifact everywhere.
-            "org.apache.httpcomponents.core5:httpcore5-h2:5.4.4",
+            "org.apache.commons:commons-lang3:3.22.0",
             // jackson-databind: :destinations compileClasspath resolves 2.20.0 (transitive
             // constraint) while runtimeClasspath correctly overrides to 2.22.0. 2.20.0 carries
             // CVE-2026-54512/54513 (CVSS > 7) + 54514; force the catalog version everywhere so
             // OWASP DC never sees 2.20.0 on any configuration.
-            "com.fasterxml.jackson.core:jackson-databind:2.22.4",
+            "com.fasterxml.jackson.core:jackson-databind:2.23.0",
             // httpclient5: AWS SDK apache5-client (:benchmarks) and Azure Key Vault secrets
             // (:schema) pull httpclient5 5.6.2, vulnerable to CVE-2026-71290 (CVSS 9.1 — async
             // TLS hostname verification silently disabled, HostnameVerificationPolicy#BUILTIN
@@ -136,7 +131,7 @@ subprojects {
             "org.apache.httpcomponents.client5:httpclient5:5.6.5",
             // lz4-java: kafka-clients 4.3.1 pulls at.yawk.lz4:lz4-java 1.10.2, vulnerable to
             // CVE-2026-59949; 1.11.1 is the fix. Force everywhere.
-            "at.yawk.lz4:lz4-java:1.13.0",
+            "at.yawk.lz4:lz4-java:1.14.1",
             // commons-compress already resolves to 1.28.0 via avro 1.12.2 (patched), but
             // testcontainers requests 1.24.0, which the dependency-submission SBOM reports and
             // Dependabot flags for CVE-2024-25710 / CVE-2024-26308 (both fixed in 1.26.0). Pin the
