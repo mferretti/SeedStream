@@ -484,7 +484,10 @@ engine.generate(1_000_000); // Generate 1M records
 - Nested objects (`object[structure_name]`)
 - Arrays with variable length (`array[inner_type, min..max]`)
 - Semantic/Datafaker types via `DatafakerRegistry` (48 built-in types)
-- Foreign key references (`ref[structure.field, min..max]` and `ref[structure.field, min..count]`) — see [Foreign Key Reference Generator](#3-foreign-key-reference-generator)
+- Foreign key references (`ref[structure.field, min..max]`, `ref[structure.field, min..count]`, parent-aware `ref[structure.field]` with a counts file, self-references) — see [Foreign Key Reference Generator](#3-foreign-key-reference-generator)
+- Keys: `serial`, `serial[min]`, `serial[min..max]`, `unique[...]` — see [Unique Value Keys](#4-unique-value-keys) and [Serial Keys](#serial-keys)
+- Index-driven enums (`cycle[A,B,C]`, value `i mod n`)
+- Per-field options: `nullable: <rate>`, `max_length` / `length_unit` (see `config/README.md`)
 
 ### Implemented Type Syntax
 
@@ -522,7 +525,7 @@ items: array[object[line_item], 1..50] # 1-50 nested objects
 
 1. **Circular References** ✅ Resolved: `object[A]` → `object[B]` → `object[A]` detected at parse time; fail fast with a clear error.
 2. **Array Memory** ✅ Resolved: Arrays generated element-by-element and streamed to the destination; no full array held in memory. See `ArrayGenerator.java`.
-3. **Foreign Key Resolution** ⏸️ Deferred (TASK-012): `ref[other_structure.field]` requires tracking generated IDs across records, which conflicts with the streaming architecture. Options under consideration: explicit ID pools, LRU ID cache, or two-pass generation. Workaround: use `int[1..N]` and rely on statistical overlap.
+3. **Foreign Key Resolution** ✅ Resolved (TASK-012, v0.5.0; #442, #213): explicit ID pools — no generated IDs are tracked. See [Foreign Key Reference Generator](#3-foreign-key-reference-generator).
 
 ### Datafaker Type Registry (Semantic Types)
 
@@ -1109,7 +1112,11 @@ orders:
 - `ReferenceGenerator` is stateless — safe for concurrent use across worker threads.
 - `JdbcTypeMapper` binds ref values as `BIGINT` (fits INT columns when value is in range).
 
-**Limitation**: `count` tracks the *current* job's count, not the parent entity count. For a correct FK chain, run parent and child jobs with the same `--count`, or use a static `min..max` range derived from the parent job's count.
+**Limitation of the ranged form**: `count` tracks the *current* job's count, not the parent entity count. The parent-aware form below removes it.
+
+**Parent-aware pool (`ref[t.c]`, #442)**: no range — the pool is derived at startup from the parent's key type (`serial`, `serial[min..max]`, `unique[1..count]`, exactly-sized `unique[a..b]`) and the parent's row count, taken from a counts file named by the job (`counts: counts.yaml`) and/or `--counts t=N,...` (CLI wins per entry). It generates exactly what the equivalent explicit range would. Unsupported parents and missing counts fail at startup, before any truncate.
+
+**Self-reference (`ref[t.c]` inside `t`, #213)**: record `i` gets the key of a random earlier record `j < i` (hash of seed, field, index), so the referenced row is always written first and cycles are impossible. Record 0 is NULL when the field is `nullable`, otherwise itself. Root structure only; not unique, not inside `array[...]`.
 
 ---
 
@@ -1145,6 +1152,7 @@ label_id:    unique[pair, 1..count]    # (task_id, label_id) tuple is unique, dy
 ```yaml
 id:    serial           # starts at 1, increments by record index
 id:    serial[100000]   # starts at min, increments by record index
+id:    serial[1..32767] # same values, but --count > max − min + 1 is rejected at startup (#440)
 ```
 
 **Semantics**: For record `i` (0-indexed), the value is `min + i`. Deterministic and identical across runs regardless of seed, thread count, or machine. Values are 64-bit integers. Prefix-stable by design — the first N records are always identical even when --count changes, as long as the definition stays the same.
@@ -1329,7 +1337,7 @@ The **child table name is the parent's field key** (e.g. on table `invoices`, a 
 | Limitation | Rationale |
 |------------|-----------|
 | No composite PKs | Single `id` field covers 95% of cases; simplicity wins |
-| No `ref[]` cross-record FK | Requires TASK-012 Reference Generator; separate concern |
+| No `ref[]` inside nested decomposition | Cross-record FKs are handled by the Reference Generator (`ref[]`) on top-level structures, not by Stage 2 |
 | No DB auto-increment IDs | Would require `getGeneratedKeys()` round-trip; deferred |
 | Convention FK names only | Configurable override deferred; convention is predictable |
 | One root table per job | Multi-root jobs uncommon; deferred |

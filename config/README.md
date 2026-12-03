@@ -787,7 +787,7 @@ seedstream execute --job jobs/db_orders.yaml --count 1000000 --counts customers=
 | `unique[a..b]` (incl. `ref[..., a..b, unique]`) | `a..b` when it holds exactly N values; **wider → rejected as sparse** (only some values exist), narrower → rejected |
 | anything else (`int`, `char`, `cycle`, Datafaker, plain `ref`) | rejected: not referenceable |
 
-The resolved field generates exactly what the explicit form would (`ref[customers.customer_id]` with 90000 customers ≡ `ref[customers.customer_id, 1..90000]`, byte for byte). All checks run at startup, before any table is truncated: a parent missing from the counts, a missing parent structure or field, and self-references (#213) fail with a message naming the field. Unknown names in the counts file or `--counts` are ignored, so one file can serve a whole use case. Explicit ranges never read the counts or load the parent.
+The resolved field generates exactly what the explicit form would (`ref[customers.customer_id]` with 90000 customers ≡ `ref[customers.customer_id, 1..90000]`, byte for byte). All checks run at startup, before any table is truncated: a parent missing from the counts and a missing parent structure or field fail with a message naming the field. A bare `ref[t.c]` inside `t` itself is a self-reference (below), not a counts lookup. Unknown names in the counts file or `--counts` are ignored, so one file can serve a whole use case. Explicit ranges never read the counts or load the parent.
 
 **Self-reference (`ref[t.c]` inside `t`, #213)**: a bare reference to the structure's own key — an org chart's `reports_to`, a task's `parent_task_id`. Record `i` gets the key of a random **earlier** record `j < i`, so the row it points at has always been written already (the engine's single writer inserts in record order: committed in an earlier batch, earlier in the same transaction, or earlier in the same batch) and cycles are impossible:
 
@@ -1045,7 +1045,7 @@ conf:
   retry_delay_ms: 1000             # initial backoff between connection retries, ms; doubles each retry (default: 1000)
   inject_parent_fk: true           # auto-inject {parent_table}_id FK into child records (default: true)
   truncate_before_insert: false    # ⚠️ DESTRUCTIVE — see "CI seeding" below
-  restart_identity: false          # also reset IDENTITY/SERIAL sequences (PostgreSQL)
+  restart_identity: false          # also reset IDENTITY/SERIAL/AUTO_INCREMENT (PostgreSQL, MySQL/MariaDB, SQL Server)
 ```
 
 - **`max_retries` / `retry_delay_ms`** here govern **connection** attempts during `open()` (exponential backoff from `retry_delay_ms`, doubling). Set `max_retries: 1` to disable retries.

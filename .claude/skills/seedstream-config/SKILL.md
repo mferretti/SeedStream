@@ -39,6 +39,9 @@ data:
   <field_name>:
     datatype: <type>
     alias: "<output_key>"      # optional — renames field in output
+    nullable: 0.05             # optional — NULL with this probability (not on key types)
+    max_length: 15             # optional — cap char[...] / Datafaker text (regenerate, then truncate)
+    length_unit: bytes         # optional with max_length — UTF-8 bytes (Oracle VARCHAR2(n BYTE))
 ```
 
 ### Type System
@@ -53,6 +56,7 @@ date[2020-01-01..2025-12-31]   # ISO-8601 date range
 timestamp[now-30d..now]        # relative window …
 timestamp[2024-01-01T00:00:00..2025-12-31T23:59:59]   # … or absolute
 enum[VAL1,VAL2,VAL3]           # uniform random pick
+cycle[VAL1,VAL2,VAL3]          # record i gets values[i mod n] — each value once (lookup tables)
 ```
 
 **Composite**
@@ -64,11 +68,17 @@ array[object[line_item], 1..20]      # 1–20 nested objects
 
 **Foreign keys (ref)** — pick from another structure's already-generated field:
 ```
-ref[other_structure.field, 1..count]   # pool tied to record count (typical)
+ref[other_structure.field]             # pool from the parent key + parent row count (preferred)
+ref[other_structure.field, 1..count]   # pool tied to THIS job's --count
 ref[other_structure.field, 1..5000]    # or an explicit range
+ref[same_structure.key]                # inside the same structure: self-reference to an earlier row
 ```
-- The range is **required** — a bare `ref[s.field]` is rejected by the engine.
-- `count` resolves to the job's `--count`, so the emitted YAML scales at any volume.
+- Bare `ref[s.field]` needs the parent's row count: job `counts: counts.yaml` (relative to the job
+  file) and/or `--counts s=N,...`. The parent field must be `serial`, `serial[min..max]`,
+  `unique[1..count]` or an exactly-sized `unique[a..b]`; checked at startup.
+- Self-reference: root structure only, not unique, not inside `array[...]`; record 0 is NULL if
+  `nullable`, otherwise itself.
+- In ranged forms `count` resolves to the job's `--count`, not the parent's count.
 - Circular references are detected and fail fast.
 
 **Unique keys (unique)** — integers that never repeat within a job (same for any `--threads`):
@@ -251,8 +261,12 @@ NDJSON file), `encrypt` (AES-256 helper).
 | Realistic names, emails, etc. | Datafaker semantic types + `geolocation` |
 | Sub-documents (address in order) | `object[address]` — create address.yaml too |
 | Variable collections (line items) | `array[object[item], min..max]` |
-| Cross-record reference (order → customer) | `ref[customer.id, 1..count]` |
-| Database auto-increment PK (SERIAL/BIGSERIAL) | `serial` or `serial[startValue]` (independent of seed, tied to record index) |
+| Cross-record reference (order → customer) | `ref[customer.id]` + `counts:` file (or `ref[customer.id, 1..count]`) |
+| Hierarchy in one table (`reports_to`, `parent_id`) | `ref[employee.id]` inside `employee` (self-reference) + `nullable` for the root |
+| Lookup table with each value exactly once | `cycle[A,B,C]` with `--count` = number of values |
+| Nullable column | `nullable: 0.05` on the field |
+| `varchar(n)` column with a Datafaker type | `max_length: n` (`length_unit: bytes` for byte-sized columns) |
+| Database auto-increment PK (SERIAL/BIGSERIAL) | `serial`, `serial[startValue]` or `serial[min..max]` to reject an oversized --count at startup (independent of seed, tied to record index) |
 | Unique key / M:N join pair with `UNIQUE(a, b)` | `unique[1..N]` / `unique[pair, 1..N]` (prefix-stable across --count changes) |
 | Row count varies without editing YAML | `unique[1..count]` (not prefix-stable; reshuffles when --count changes) |
 | 1:1 foreign key / join table with FK as PK | `ref[parent.id, 1..N, unique]` or `ref[p.id, 1..count, unique=groupName]` for composite |
