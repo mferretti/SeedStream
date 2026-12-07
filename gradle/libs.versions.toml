@@ -45,7 +45,7 @@ h2 = "2.5.252"
 mockito = "5.24.0"
 assertj = "3.27.7"
 testcontainers = "1.21.4"
-awaitility = "4.3.0"  # Updated from 4.2.2
+awaitility = "4.4.0"  # Updated from 4.2.2
 
 # Security
 aws-sdk = "2.59.5"

@@ -187,7 +187,7 @@ subprojects {
             testImplementation("org.testcontainers:postgresql:1.21.4")
 
             // Awaitility for async testing
-            testImplementation("org.awaitility:awaitility:4.3.0")
+            testImplementation("org.awaitility:awaitility:4.4.0")
         }
     }
 
