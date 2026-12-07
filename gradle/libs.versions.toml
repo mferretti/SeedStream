@@ -10,7 +10,7 @@ logback = "1.6.8"
 picocli = "4.7.7"
 
 # Data Generation
-datafaker = "2.7.0"
+datafaker = "3.0.0"
 # Regex string generator (the library Datafaker shades for regexify); used directly for the
 # `regex:` --faker-types so we avoid depending on Datafaker's shaded internal copy. Kept in sync
 # with the version Datafaker bundles.
