@@ -98,7 +98,10 @@ unknown-type error. (A future job-declarable `faker_types:` key —
 [#190](https://github.com/mferretti/SeedStream/issues/190) — would remove the need for the flag.)
 
 **Reproducibility:** re-run with the same seed and the output is byte-for-byte identical — hand the
-job file + seed to an auditor and they regenerate exactly your dataset.
+job file + seed to an auditor and they regenerate exactly your dataset. This holds on any future date
+because these structures use no clock-dependent fields; if you extend them, keep it that way (absolute
+`timestamp[...]` bounds, `stable_ssn` rather than `ssn` — see
+[Scope of the guarantee](../../docs/DESIGN.md#scope-of-the-guarantee)).
 
 **Production-scale target:** `jobs/db_sepa_credit_transfer.yaml` retargets the *same* structures to a
 Postgres `payments` table (seed from the `SEED` env var, password from `${DB_PASSWORD}`) — load

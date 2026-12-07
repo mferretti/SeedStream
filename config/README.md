@@ -573,7 +573,13 @@ rm build/run-output/customers.json
 sha256sum build/run-output/customers.json  # Same hash!
 ```
 
-**Guaranteed**: Even across JVM restarts, different machines, different thread counts.
+**Guaranteed**: Even across JVM restarts, different machines, different thread counts and run dates,
+for the same SeedStream version. Two documented exceptions read the clock:
+
+- `timestamp[...]` bounds with `now` (`now-30d..now`) are resolved when each run starts, so they differ on every run — a deliberate trade-off; use absolute bounds for reproducible data.
+- `ssn` follows Datafaker and, in 13 geolocations, encodes a birth date computed from today — use `stable_ssn`.
+
+Details: [Scope of the guarantee](../docs/DESIGN.md#scope-of-the-guarantee).
 
 ---
 
@@ -634,10 +640,16 @@ age:         { datatype: int[18..65] }         # Random integer, inclusive range
 price:       { datatype: decimal[0.01..999.99] }
 is_active:   { datatype: boolean }             # true or false (50/50)
 birth_date:  { datatype: date[1960-01-01..2005-12-31] }   # ISO-8601
-created_at:  { datatype: timestamp[now-365d..now] }        # relative or absolute
+created_at:  { datatype: timestamp[now-365d..now] }        # relative (changes every run) or absolute
 status:      { datatype: enum[PENDING,ACTIVE,CANCELLED] }  # uniform pick
 stage:       { datatype: "cycle[NEW,OPEN,DONE]" }       # record i -> values[i mod 3], no random draw
 ```
+
+> **`now` gives up reproducibility, by choice.** A `timestamp` bound written with `now` (`now`, `now-30d`,
+> `now+7d`) is resolved against the clock when the run starts, so every run produces different timestamps,
+> even with the same seed and a minute apart (within one run all records share the same `now`). Use it for
+> data that must look recent; use absolute bounds (`timestamp[2025-01-01T00:00:00Z..2025-12-31T23:59:59Z]`,
+> no offset = UTC) whenever the data must be regenerated identically. `date[...]` takes absolute dates only.
 
 ### Semantic Types (Datafaker)
 
@@ -651,8 +663,11 @@ first_name:   { datatype: first_name }
 last_name:    { datatype: last_name }
 email:        { datatype: email }
 phone_number: { datatype: phone_number }
-ssn:          { datatype: ssn }           # US Social Security Number
+ssn:          { datatype: ssn }           # national ID for the geolocation (US SSN when none)
+stable_ssn:   { datatype: stable_ssn }    # same, but identical on every run date
 ```
+
+`ssn` is Datafaker's `idNumber().valid()` unchanged. In italy, france, mexico, sweden, norway, poland, hungary, romania, china, korea, ukraine, south-africa and singapore the ID encodes a birth date that Datafaker derives from today, so the same seed gives a different value on a different day. `stable_ssn` runs the same algorithm as if today were 2026-01-01: use it whenever the data must be reproducible (fixtures, audits, golden files).
 
 **Location**
 ```yaml
@@ -693,7 +708,7 @@ credit_card: { datatype: credit_card }
 `iban` honours `geolocation` (like names/addresses). `random_iban` and `sepa_iban` are
 locale-independent — use them for foreign or SEPA-wide counterparty accounts respectively.
 
-**52 canonical types** with 33 aliases. The full inventory lives in [docs/DATAFAKER-COVERAGE.md](../docs/DATAFAKER-COVERAGE.md). Add more without code via `--faker-types <file>`:
+**53 canonical types** with 33 aliases. The full inventory lives in [docs/DATAFAKER-COVERAGE.md](../docs/DATAFAKER-COVERAGE.md). Add more without code via `--faker-types <file>`:
 - **Method chains** — any no-arg Datafaker chain, e.g. `beer_style: beer.style` → `faker.beer().style()`.
 - **Regex patterns** — a `regex:`-prefixed value generates strings matching a regex. The pattern is
   checked once when the file loads (a broken pattern stops the run with a message naming the field),
@@ -1204,6 +1219,10 @@ secrets:
 - Structure definition
 - SeedStream version
 - Record count
+
+If all of these match and only some values differ, check for clock-dependent fields: `timestamp[now…]`
+bounds, or `ssn` in a geolocation whose ID encodes a birth date (italy, france, sweden, …). Use absolute
+timestamp bounds and `stable_ssn` ([#541](https://github.com/mferretti/SeedStream/issues/541)).
 
 ---
 

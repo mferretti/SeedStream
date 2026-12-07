@@ -36,6 +36,9 @@ This document captures the architectural decisions, design patterns, issues enco
 
 **Implementation**: See [Seeding & Reproducibility](#seeding--reproducibility)
 
+**Scope**: identical across runs, machines, thread counts and run dates, with two documented
+clock-dependent exceptions (`timestamp[now…]`, `ssn`): see [Scope of the guarantee](#scope-of-the-guarantee).
+
 ### 2. Performance at Scale
 
 **Requirement**: Generate millions of primitive records per second (in-memory), or thousands of realistic records per second.
@@ -401,6 +404,28 @@ path, using a generator that consumes a *variable* amount of randomness per reco
 per-worker sequential RNG would get wrong). End-to-end this is confirmed by an identical SHA-256 of
 the generated file across thread counts.
 
+### Scope of the guarantee
+
+Same SeedStream version + same job and structure files + same seed + same `--count` → byte-for-byte
+identical output on any machine, any thread count and **any run date**. Two documented exceptions
+read the clock:
+
+- **`timestamp[...]` bounds written with `now`** (`timestamp[now-30d..now]`) are resolved once per run,
+  against the time the run starts, so the values differ on **every** run, by design: choosing `now`
+  means choosing recent-looking data over reproducibility. Use absolute bounds
+  (`timestamp[2025-01-01T00:00:00Z..2025-12-31T23:59:59Z]`) when the data must be reproducible.
+- **`ssn`** is Datafaker's `idNumber().valid()` unchanged. In italy, france, mexico, sweden, norway,
+  poland, hungary, romania, china, korea, ukraine, south-africa and singapore the ID encodes a birth
+  date that Datafaker computes from today, so the value changes with the run date
+  ([#541](https://github.com/mferretti/SeedStream/issues/541)). Use **`stable_ssn`**: the same
+  algorithm computed as if today were 2026-01-01.
+
+Datafaker-backed types behave exactly like Datafaker. A Datafaker upgrade can therefore change their
+values for a given seed; such a change is always a CHANGELOG-noted break, and
+`SeededFakerOutputGoldenTest` pins the seed-42 output of every built-in faker type so it can never
+happen silently. Reference dates that SeedStream fixes itself (such as `stable_ssn`'s 2026-01-01)
+are part of this contract: changing one is a breaking change.
+
 ### Progress Tracking
 
 **Implementation**: AtomicLong counter, lock-free increment.
@@ -479,7 +504,8 @@ engine.generate(1_000_000); // Generate 1M records
 
 **Fully Implemented** ✅ (core + schema modules):
 - Primitive types with ranges: `int`, `decimal`, `char`, `boolean`
-- Date and timestamp types with range expressions (`now-30d..now`)
+- Date types with absolute ranges; timestamp types with absolute or `now`-relative ranges (`now-30d..now`,
+  resolved per run, so not reproducible: see [Scope of the guarantee](#scope-of-the-guarantee))
 - Enum types (`enum[A,B,C]`)
 - Nested objects (`object[structure_name]`)
 - Arrays with variable length (`array[inner_type, min..max]`)
