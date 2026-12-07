@@ -6,12 +6,12 @@
 
 ---
 
-## Currently Implemented Types (52 canonical types + 33 aliases)
+## Currently Implemented Types (53 canonical types + 33 aliases)
 
 All types are registered in `DatafakerRegistry` (`core/src/main/java/.../registry/DatafakerRegistry.java`).
 Aliases are case-insensitive and normalized at lookup time.
 
-### Person & Identity (11 types)
+### Person & Identity (12 types)
 
 | Type | Datafaker call | Aliases |
 |---|---|---|
@@ -25,7 +25,8 @@ Aliases are case-insensitive and normalized at lookup time.
 | `prefix` | `faker.name().prefix()` | — |
 | `suffix` | `faker.name().suffix()` | — |
 | `password` | `faker.credentials().password()` | — |
-| `ssn` | `faker.idNumber().valid()` | — |
+| `ssn` | `faker.idNumber().valid()` | — ⚠️ the value depends on the run date in 13 geolocations: italy, france, mexico, sweden, norway, poland, hungary, romania, china, korea, ukraine, south-africa, singapore (Datafaker derives the birth date from today, [#541](https://github.com/mferretti/SeedStream/issues/541)). Use `stable_ssn` for reproducible data |
+| `stable_ssn` | `faker.idNumber().valid()` computed as if today were 2026-01-01 — same seed and locale give the same value on any run date (birth dates 18–65 years before 2026-01-01) | — |
 
 ### Address (11 types)
 

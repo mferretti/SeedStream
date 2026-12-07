@@ -63,7 +63,7 @@ High-performance, seed-based test data generator for enterprise applications. Ge
 ## Features
 
 - 🚀 **High Performance**: 4–252M records/sec for primitives, 108K–1.1M for realistic Datafaker data; ~32–39K rec/sec end-to-end through a real destination
-- 🔄 **Reproducible**: Same seed → identical output, byte-for-byte, across machines and thread counts
+- 🔄 **Reproducible**: Same seed → identical output, byte-for-byte, across machines, thread counts and run dates — except values you deliberately tie to the clock (`timestamp[now…]`, different on every run) and Datafaker's `ssn` (use `stable_ssn`); see [scope](docs/DESIGN.md#scope-of-the-guarantee)
 - 🌍 **Locale-Aware**: locale-specific data via Datafaker (Italian names, US addresses, etc.) — pick a locale with `geolocation`; coverage comes from Datafaker
 - 📝 **Multiple Formats**: JSON (NDJSON), CSV (RFC 4180), Protobuf (binary), Avro (OCF + Confluent Schema Registry wire format), CBEFF (biometric envelope)
 - 💾 **Multiple Destinations**: File (NIO, gzip), Kafka (SASL/SSL, async/sync), JDBC databases (HikariCP, nested decomposition — integration-tested against Postgres, MySQL, Oracle, and SQL Server)
@@ -71,7 +71,7 @@ High-performance, seed-based test data generator for enterprise applications. Ge
 - 🔑 **Unique Keys**: `serial`, `serial[min..max]`, `unique[min..max]` / `unique[1..count]`, `unique[group, min..max]` — auto-increment, collision-free, and composite keys, all deterministic on any thread count
 - 🧩 **Field options**: `nullable: <rate>` for real NULLs, `max_length` / `length_unit` to fit a column, `cycle[a,b,c]` for lookup tables with each value once — none of them change other fields' values
 - ⚙️ **YAML Configuration**: Declarative structure and job definitions — no code required
-- 🔌 **Extensible Type System**: 52 canonical Datafaker semantic types + 33 aliases, with runtime registration (`DatafakerRegistry`)
+- 🔌 **Extensible Type System**: 53 canonical Datafaker semantic types + 33 aliases, with runtime registration (`DatafakerRegistry`)
 - 🔍 **Schema Inspection**: Bootstrap structure YAML from an existing OpenAPI 3.x spec, JSON Schema, SQL DDL, or compiled Protobuf descriptor set — no hand-writing required
 - 🔐 **Secret Management**: AES-256-GCM encrypted credentials in YAML; HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Google Secret Manager backends
 
@@ -149,7 +149,7 @@ Determinism is abstract until you watch two hashes match. One command generates 
 ✅ DETERMINISTIC — identical SHA-256 across 1, 4, and 8 threads.
 ```
 
-The output byte-for-byte does not depend on thread count, core count, or machine — only the seed. This is the property that makes reproducible bug reports, golden-master pipeline tests, and "ship the recipe, not the data" collaboration possible. It's locked in CI by `GenerationEngineTest.shouldProduceIdenticalOrderedOutputRegardlessOfThreadCount`.
+The output byte-for-byte does not depend on thread count, core count, or machine — only the seed. This is the property that makes reproducible bug reports, golden-master pipeline tests, and "ship the recipe, not the data" collaboration possible. It's locked in CI by `GenerationEngineTest.shouldProduceIdenticalOrderedOutputRegardlessOfThreadCount`. Two things read the clock and are documented exceptions: `timestamp[now…]` bounds and Datafaker's `ssn` (`stable_ssn` is the reproducible variant) — see [Scope of the guarantee](docs/DESIGN.md#scope-of-the-guarantee).
 
 **Compressed output (gzip):** SeedStream supports two compression modes for file destinations:
 - **`compress_mode: stream` (default)** — the entire output is gzipped as a single stream on the writer thread. The `.gz` file is a single gzip member; decompressed bytes are byte-identical to the uncompressed output. `.gz` bytes are byte-identical across thread counts and machines (same seed, same version, same JDK zlib).

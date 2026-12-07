@@ -43,7 +43,7 @@ import net.datafaker.providers.base.Finance;
  * Thread-safe registry for custom Datafaker types. Allows runtime registration of new semantic data
  * types without code changes.
  *
- * <p><b>Built-in Types:</b> 52 pre-registered semantic types (person, address, finance, internet,
+ * <p><b>Built-in Types:</b> 53 pre-registered semantic types (person, address, finance, internet,
  * commerce, etc.)
  *
  * <p><b>Custom Types:</b> Register new types at runtime or via YAML configuration
@@ -137,6 +137,7 @@ public class DatafakerRegistry {
     register("suffix", (faker, random) -> faker.name().suffix());
     register("password", (faker, random) -> faker.credentials().password());
     register("ssn", (faker, random) -> faker.idNumber().valid());
+    register("stable_ssn", (faker, random) -> StableIdNumber.generate(faker));
 
     // Address types
     register("address", (faker, random) -> faker.address().fullAddress());

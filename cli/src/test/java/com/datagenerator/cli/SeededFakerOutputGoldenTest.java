@@ -39,6 +39,10 @@ import picocli.CommandLine;
  * <p>{@link SeededOutputGoldenTest} pins primitives only, so a Datafaker upgrade that changes
  * values (new data files, a different number of random draws per value) used to pass every test. A
  * change here must be a deliberate, CHANGELOG-noted break — e.g. Datafaker 2.7.0 → 3.0.0 in 0.9.0.
+ *
+ * <p>{@code ssn} is left out on purpose: Datafaker derives its birth date from today, so in many
+ * locales it changes with the run date. {@code stable_ssn} is the reproducible variant and is
+ * pinned.
  */
 class SeededFakerOutputGoldenTest {
 
@@ -85,7 +89,7 @@ class SeededFakerOutputGoldenTest {
           "random_iban",
           "random_locale_iban",
           "sepa_iban",
-          "ssn",
+          "stable_ssn",
           "state",
           "stock",
           "street_name",
@@ -104,9 +108,11 @@ class SeededFakerOutputGoldenTest {
 
   @ParameterizedTest
   @CsvSource({
-    "usa,     10d6e49df9831d812e2e5e86bd69a1582c10faed68b5e5676d914f112ad7309a",
-    "italy,   ea8e67066e8a47a3ec759ef367be5d467534bb674bd950f0089d6490f49f82a4",
-    "germany, bee69b29be81b814b08e096d35a35a5f778e060ca00167719f88e829f3bdaa77",
+    "usa,     94056634c8438153dc63366d6f394e240df809ddb902ee996bd96e9598854e05",
+    "italy,   e2a872d5e2d26edbd26590ad45cdd95f545be40c46f48b34e6a8cc44586e20bd",
+    "germany, 0f052aba84df243e540c224ad2d07b8478c14de8f37fdb49593d66fe753b4bab",
+    "france,  ef8009d6b2b77d1e056096dbb2dd36ff2241f59a68fb01db4307c8500f79db11",
+    "poland,  da63cf8c83597d3e9acc94c10016fe886ebc17be9b386f338084ec3b081f40e4",
   })
   void shouldMatchPinnedBytesForEveryFakerTypeWhenSeedIs42(String geolocation, String sha)
       throws IOException {

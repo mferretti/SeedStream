@@ -53,8 +53,8 @@ int[1..999]                    # random integer, inclusive
 decimal[0.01..999.99]          # random float
 boolean                        # true/false 50/50
 date[2020-01-01..2025-12-31]   # ISO-8601 date range
-timestamp[now-30d..now]        # relative window …
-timestamp[2024-01-01T00:00:00..2025-12-31T23:59:59]   # … or absolute
+timestamp[now-30d..now]        # relative window — resolved per run: different on EVERY run, not reproducible …
+timestamp[2024-01-01T00:00:00..2025-12-31T23:59:59]   # … or absolute (reproducible; no offset = UTC)
 enum[VAL1,VAL2,VAL3]           # uniform random pick
 cycle[VAL1,VAL2,VAL3]          # record i gets values[i mod n] — each value once (lookup tables)
 ```
@@ -98,15 +98,21 @@ unique[pair, 1..count]      # composite key, dynamic range
 **Semantic (Datafaker — locale-aware)** — a bare registry key, e.g. `datatype: email`. The built-in
 keys (verify against `DatafakerRegistry` if unsure — do **not** invent keys):
 ```
-Person:   first_name  last_name  full_name  name  username  prefix  suffix  title  occupation  ssn
+Person:   first_name  last_name  full_name  name  username  prefix  suffix  title  occupation  ssn  stable_ssn
 Contact:  email  phone_number
 Address:  address  city  state  country  country_code  postal_code  street_name  street_number
           latitude  longitude  time_zone
 Internet: url  domain  ipv4  ipv6  mac_address  uuid  password
-Finance:  iban  random_iban  sepa_iban  bic  credit_card  credit_card_type  cvv  currency  price
+Finance:  iban  random_iban  sepa_iban  bic  random_bic  credit_card  credit_card_type  cvv  currency
+          locale_currency  price
 Commerce: company  department  material  color  product_name  promotion_code  isbn  stock_market
 Text:     lorem_word  lorem_sentence  lorem_paragraph  pokemon
 ```
+**`ssn` vs `stable_ssn`:** `ssn` is Datafaker's national ID unchanged; in italy, france, mexico, sweden,
+norway, poland, hungary, romania, china, korea, ukraine, south-africa and singapore it encodes a birth
+date computed from *today*, so it changes with the run date (#541). `stable_ssn` is the same ID computed
+as if today were 2026-01-01 — default to `stable_ssn` unless the user explicitly wants Datafaker's `ssn`.
+
 Aliases exist for many (`phone`→`phone_number`, `zip`→`postal_code`, `swift`→`bic`, …). There is
 **no** `ip_address` (use `ipv4`/`ipv6`), no `job_title` (use `occupation`/`title`), no `industry`.
 Anything outside this set needs `--faker-types` (below). There is no `datafaker[...]` bracket syntax
@@ -272,7 +278,8 @@ NDJSON file), `encrypt` (AES-256 helper).
 | 1:1 foreign key / join table with FK as PK | `ref[parent.id, 1..N, unique]` or `ref[p.id, 1..count, unique=groupName]` for composite |
 | Patterned string (ISO id, SKU) | `--faker-types` with a `regex:` entry |
 | Kafka streaming load test | batch_size ≥ 1000, lz4, sync: false |
-| Reproducible test data | explicit `seed.value`, commit the job YAML |
+| Reproducible test data (fixtures, golden files, audit evidence) | explicit `seed.value`, commit the job YAML, absolute `timestamp[...]` bounds, `stable_ssn` not `ssn` |
+| Timestamps that must look recent | `timestamp[now-30d..now]` — warn the user it differs on every run |
 | CI/CD secret management | `seed.type: env` with `seed.name` |
 | Database with nested objects | `type: database` + `transaction_strategy: per_batch`; tables must pre-exist |
 
@@ -322,7 +329,7 @@ data:
   order_id: {datatype: uuid, alias: "id"}
   customer_name: {datatype: name}
   customer_email: {datatype: email}
-  created_at: {datatype: timestamp[now-90d..now]}
+  created_at: {datatype: timestamp[now-90d..now]}   # recent-looking; differs on every run
   status: {datatype: enum[pending,confirmed,shipped,delivered,cancelled]}
   items: {datatype: array[object[order_item], 1..15]}
   total: {datatype: decimal[1.00..50000.00]}
@@ -353,6 +360,9 @@ data:
 - Don't create DDL — database tables must pre-exist.
 - Don't bundle JDBC drivers — tell the user to drop the JAR in `extras/`.
 - Seed value: any long; default to a memorable number (`42`, `12345`) if unspecified.
+- Reproducibility: the same seed gives identical output except for clock-dependent fields. If you emit
+  `timestamp[...now...]` or `ssn`, tell the user those values change between runs and offer absolute bounds /
+  `stable_ssn`. If the user mentions reproducibility, CI fixtures, golden files or audits, never emit them.
 - File `path` has no extension — the `--format` flag appends it at runtime.
 - After writing, verify `name:` matches the filename (minus `.yaml`).
 - After an `inspect`, always tell the user to review the `# review` / name-hint comments before generating.
