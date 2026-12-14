@@ -56,7 +56,7 @@ if (sonarHost != null) {
 
 allprojects {
     group = "com.datagenerator"
-    version = "0.8.0"
+    version = "0.9.0"
     description = "High-performance test data generator for enterprise applications"
 
     repositories {

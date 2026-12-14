@@ -6,9 +6,9 @@ We release security updates for the following versions:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 0.8.x   | :white_check_mark: | Current stable release |
-| 0.7.x   | :x:                | No longer supported |
-| < 0.7   | :x:                | No longer supported |
+| 0.9.x   | :white_check_mark: | Current stable release |
+| 0.8.x   | :x:                | No longer supported |
+| < 0.8   | :x:                | No longer supported |
 
 **Recommendation**: Always use the latest release for the most up-to-date security fixes.
 
@@ -24,15 +24,20 @@ We release security updates for the following versions:
 | **Suppressions** | ⏳ time-boxed | Every suppression carries an expiry date; CI re-fails on expiry. See README Security section |
 
 **Key Dependency Versions:**
-- Jackson: 2.22.3
-- Kafka: 4.3.1
-- Protobuf: 4.36.2
-- MySQL Connector: 26.7.0
+- Jackson: 2.23.0
+- Kafka: 4.4.0
+- Protobuf: 4.37.0
+- MySQL Connector: 26.10.0
 - All other dependencies pinned in `gradle/libs.versions.toml`
 
 **Forced versions for security** (in `build.gradle.kts`, overriding transitive resolution):
-- httpclient5: 5.6.4 (CVE-2026-71290, CVE-2026-64607)
-- httpcore5-h2: 5.4.4 (CVE-2026-54428, CVE-2026-54399)
+- httpclient5: 5.6.5 (CVE-2026-71290, CVE-2026-64607); it pulls the patched httpcore5-h2 5.4.4 (CVE-2026-54428, CVE-2026-54399), so that force was removed
+- lz4-java: 1.15.0 (CVE-2026-59949)
+- guava: 33.8.0-jre (GHSA-xxph-c9ww-hj94)
+- snappy-java: 1.1.10.12 (GHSA-q233-g92q-qxp6, GHSA-gwq9-9ffj-mvrv, GHSA-xqrx-qh46-34m7)
+- log4j: 2.26.1 (CVE-2026-49844)
+- protobuf-java: 4.37.0 via a dependency constraint (CVE-2024-7254)
+- netty: none — no `io.netty` artifact is resolved any more (#484, #487); Google Secret Manager's gRPC transport still ships its own relocated copy inside `io.grpc:grpc-netty-shaded`
 
 **Dependency Management**: Centralized in `gradle/libs.versions.toml` ([Gradle Version Catalog](https://docs.gradle.org/current/userguide/platforms.html))
 
@@ -233,4 +238,4 @@ For vulnerability reports, use the private channels described above.
 
 ---
 
-**Last Updated**: September 28, 2026
+**Last Updated**: December 14, 2026
