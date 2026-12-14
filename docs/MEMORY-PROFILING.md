@@ -219,7 +219,7 @@ a shared cloud process without each one inflating the heap. The old `coalesce` p
 **Reproduce:**
 ```bash
 ./gradlew :benchmarks:jmhJar
-java -jar benchmarks/build/libs/benchmarks-0.8.0-jmh.jar JsonChunk -prof gc
+java -jar benchmarks/build/libs/benchmarks-*-jmh.jar JsonChunk -prof gc
 # compare gc.alloc.rate.norm for
 #   benchmarkJsonChunkPerRecordCoalesce  (old)
 #   benchmarkJsonChunkSerialize          (new)

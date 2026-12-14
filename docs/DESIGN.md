@@ -1,6 +1,6 @@
 # SeedStream - Design Documentation
 
-**Last Updated**: July 14, 2026 (v0.5.0)
+**Last Updated**: December 14, 2026 (v0.9.0)
 
 This document captures the architectural decisions, design patterns, issues encountered, and their resolutions during development. It serves as a reference for developers extending the project and for discussions around alternative approaches.
 
@@ -579,7 +579,7 @@ public class DatafakerRegistry {
     }
 
     static {
-        registerBuiltIns(); // 48 canonical types + 33 aliases
+        registerBuiltIns(); // 53 canonical types + 33 aliases
     }
 
     public static void register(String typeName, DatafakerFunction function);
@@ -1148,7 +1148,7 @@ orders:
 
 ### 4. Unique Value Keys
 
-**Status**: ✅ Implemented (unreleased, #212)
+**Status**: ✅ Implemented (v0.9.0, #212)
 
 **Performance**: see docs/PERFORMANCE.md § "`unique` generator (#212)".
 
@@ -1172,7 +1172,7 @@ label_id:    unique[pair, 1..count]    # (task_id, label_id) tuple is unique, dy
 
 ### Serial Keys
 
-**Status**: ✅ Implemented (unreleased, #212)
+**Status**: ✅ Implemented (v0.9.0, #212)
 
 **Syntax**:
 ```yaml
@@ -1189,7 +1189,7 @@ id:    serial[1..32767] # same values, but --count > max − min + 1 is rejected
 
 ### Foreign Key References with Unique Constraint
 
-**Status**: ✅ Implemented (unreleased, #212)
+**Status**: ✅ Implemented (v0.9.0, #212)
 
 **Syntax**:
 ```yaml
@@ -1271,7 +1271,7 @@ DatafakerRegistry.register("custom_type", (faker, random) ->
 
 **Pros**:
 - ✅ **Foundation Complete**: Registry pattern established with `DatafakerRegistry`
-- ✅ **Extensibility Proven**: 48 built-in types, 33 aliases demonstrate scalability
+- ✅ **Extensibility Proven**: 53 built-in types, 33 aliases demonstrate scalability
 - Community contributions (marketplace of generators)
 - No need to modify core code for new types
 

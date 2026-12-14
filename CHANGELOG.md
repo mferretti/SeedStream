@@ -9,6 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-14
+
+### Highlights
+
+- **`inspect` output loads without hand edits** — keys state their ceiling (`serial[1..32767]` for
+  `smallint`), foreign keys become `ref[t.c]` with a `counts.yaml` skeleton, `CHECK` lists become
+  `enum`/`cycle`, nullable columns get `nullable: 0.05`, name-hinted text gets `max_length`, and
+  `ALTER TABLE` constraints, `CREATE UNIQUE INDEX`, `INHERITS`, `CREATE SCHEMA` and T-SQL control flow
+  are read. The Northwind use case drops from 17 required hand edits to 1.
+- **New types and field options** — `unique[...]` (collision-free keys), `serial` / `serial[min..max]`,
+  `cycle[...]`, self-references (`ref[t.c]` inside `t`), `nullable: <rate>`, `max_length` /
+  `length_unit`, and `stable_ssn` (a national ID that does not change with the run date).
+- **Reproducibility, fixed and scoped** — different seeds no longer collide (#343), fields follow
+  declaration order (#374), `currency` and Avro files are stable across runs (#458, #358), and the
+  guarantee now states its two clock-dependent exceptions (`now` timestamp bounds and `ssn`, #541).
+- **Databases** — `truncate_before_insert` / `restart_identity` on MySQL/MariaDB and SQL Server, quoted
+  identifiers, and a failed batch is no longer re-run on `flush()` / `close()`.
+- **Security** — netty removed from every classpath; patched guava, snappy-java, lz4-java and
+  httpclient5 forced over vulnerable transitives.
+
+> ### ⚠️ Generated data changes when you upgrade from 0.8.0
+>
+> For the same seed, 0.9.0 produces different values than 0.8.0: per-record seeds are derived with
+> SplitMix64 (#343), fields draw in declaration order (#374), Datafaker 3.0.0 changes faker-backed
+> values, and `currency` picks from a fixed ISO 4217 list (#458). Regenerate golden files and recorded
+> fixtures. `serial` and `unique` keys are unaffected. Within 0.9.0 the same seed still gives identical
+> output on any machine, thread count and run date, except `now` timestamp bounds and `ssn` (use
+> absolute bounds and `stable_ssn`).
+
+> ### ⚠️ Configuration that used to be accepted now fails
+>
+> Job and record YAML keys are snake_case only (#387); an unreadable `file` / `env` / `remote` seed
+> source fails the job instead of falling back (#364); duplicate YAML keys, a seedless `embedded`
+> seed, `--count` / `--threads` below 1, inverted ranges and a record name that does not match its
+> file are rejected at startup (#385, #363, #359). Fix the config the error names and re-run.
+
 ### Added
 - **`stable_ssn`: a national ID number that does not change with the run date (#541)** — Datafaker's ID generators derive the birth date from today (`LocalDate.now()`), so `ssn` gives a different value for the same seed on a different day wherever the ID encodes it: italy, france, mexico, sweden, norway, poland, hungary, romania, china, korea, ukraine, south-africa, singapore. `stable_ssn` runs Datafaker's own algorithm as if today were **2026-01-01** (birth dates 18–65 years before it), so the value depends only on seed and locale; Sweden's `+`/`-` century separator, which Datafaker also reads from the clock, is computed against the same date. The reference date is part of the reproducibility contract: changing it would be a breaking change. `ssn` is unchanged and still follows Datafaker. A test replays `stable_ssn` with the clock moved to 2026, 2062, 2100 and 2150 for 19 locales, so a future Datafaker release that reads the clock fails the build. `SeededFakerOutputGoldenTest` now pins `stable_ssn` instead of `ssn` (its italy hash broke three days after it was pinned) and also covers france and poland.
 - **`inspect` keeps name hints and caps them at the column length (#440, #452)** — a hinted `varchar(n)` (and OpenAPI / JSON Schema string with `maxLength`) now emits `city` + `max_length: n` instead of an overflowing hint or a lost hint; Oracle `VARCHAR2(n)` / `n BYTE` gets `length_unit: bytes`; an email that cannot fit `maxLength` is `email` + `max_length` with no review note.
