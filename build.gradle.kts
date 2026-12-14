@@ -131,7 +131,7 @@ subprojects {
             "org.apache.httpcomponents.client5:httpclient5:5.6.5",
             // lz4-java: kafka-clients 4.3.1 pulls at.yawk.lz4:lz4-java 1.10.2, vulnerable to
             // CVE-2026-59949; 1.11.1 is the fix. Force everywhere.
-            "at.yawk.lz4:lz4-java:1.14.1",
+            "at.yawk.lz4:lz4-java:1.15.0",
             // commons-compress already resolves to 1.28.0 via avro 1.12.2 (patched), but
             // testcontainers requests 1.24.0, which the dependency-submission SBOM reports and
             // Dependabot flags for CVE-2024-25710 / CVE-2024-26308 (both fixed in 1.26.0). Pin the
@@ -174,8 +174,8 @@ subprojects {
             testRuntimeOnly("org.junit.platform:junit-platform-launcher") // For VSCode test runner
 
             // Mockito
-            testImplementation("org.mockito:mockito-core:5.24.0")
-            testImplementation("org.mockito:mockito-junit-jupiter:5.24.0")
+            testImplementation("org.mockito:mockito-core:5.25.0")
+            testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
 
             // AssertJ
             testImplementation("org.assertj:assertj-core:3.27.7")
@@ -187,7 +187,7 @@ subprojects {
             testImplementation("org.testcontainers:postgresql:1.21.4")
 
             // Awaitility for async testing
-            testImplementation("org.awaitility:awaitility:4.3.0")
+            testImplementation("org.awaitility:awaitility:4.4.0")
         }
     }
 
