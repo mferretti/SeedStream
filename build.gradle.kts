@@ -6,7 +6,7 @@ import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 // unbounded numeric string DoS, < 20260719). Build tooling only, never shipped; pin the fix.
 buildscript {
     configurations.classpath {
-        resolutionStrategy.force("org.json:json:20260814")
+        resolutionStrategy.force("org.json:json:20261213")
     }
 }
 
