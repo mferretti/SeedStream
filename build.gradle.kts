@@ -6,7 +6,7 @@ import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 // unbounded numeric string DoS, < 20260719). Build tooling only, never shipped; pin the fix.
 buildscript {
     configurations.classpath {
-        resolutionStrategy.force("org.json:json:20260814")
+        resolutionStrategy.force("org.json:json:20261213")
     }
 }
 
@@ -122,16 +122,16 @@ subprojects {
             // constraint) while runtimeClasspath correctly overrides to 2.22.0. 2.20.0 carries
             // CVE-2026-54512/54513 (CVSS > 7) + 54514; force the catalog version everywhere so
             // OWASP DC never sees 2.20.0 on any configuration.
-            "com.fasterxml.jackson.core:jackson-databind:2.23.0",
+            "com.fasterxml.jackson.core:jackson-databind:2.23.1",
             // httpclient5: AWS SDK apache5-client (:benchmarks) and Azure Key Vault secrets
             // (:schema) pull httpclient5 5.6.2, vulnerable to CVE-2026-71290 (CVSS 9.1 — async
             // TLS hostname verification silently disabled, HostnameVerificationPolicy#BUILTIN
             // ineffective) and CVE-2026-64607 (connection-pool leak on invalid Content-Encoding).
             // Both fixed in 5.6.4. Force everywhere so OWASP DC never sees 5.6.2 on any config.
-            "org.apache.httpcomponents.client5:httpclient5:5.6.5",
+            "org.apache.httpcomponents.client5:httpclient5:5.7",
             // lz4-java: kafka-clients 4.3.1 pulls at.yawk.lz4:lz4-java 1.10.2, vulnerable to
             // CVE-2026-59949; 1.11.1 is the fix. Force everywhere.
-            "at.yawk.lz4:lz4-java:1.15.0",
+            "at.yawk.lz4:lz4-java:1.16.0",
             // commons-compress already resolves to 1.28.0 via avro 1.12.2 (patched), but
             // testcontainers requests 1.24.0, which the dependency-submission SBOM reports and
             // Dependabot flags for CVE-2024-25710 / CVE-2024-26308 (both fixed in 1.26.0). Pin the
@@ -187,7 +187,7 @@ subprojects {
             testImplementation("org.testcontainers:postgresql:1.21.4")
 
             // Awaitility for async testing
-            testImplementation("org.awaitility:awaitility:4.4.0")
+            testImplementation("org.awaitility:awaitility:4.4.1")
         }
     }
 

@@ -3,7 +3,7 @@
 
 [versions]
 # Core Libraries
-jackson = "2.23.0"
+jackson = "2.23.1"
 lombok = "1.18.48"
 slf4j = "2.0.20"
 logback = "1.6.8"
@@ -45,14 +45,14 @@ h2 = "2.5.252"
 mockito = "5.25.0"
 assertj = "3.27.7"
 testcontainers = "1.21.4"
-awaitility = "4.4.0"  # Updated from 4.2.2
+awaitility = "4.4.1"  # Updated from 4.2.2
 
 # Security
-aws-sdk = "2.60.4"
-azure-keyvault-secrets = "4.13.2"
-azure-identity = "1.19.0"
+aws-sdk = "2.61.3"
+azure-keyvault-secrets = "4.13.3"
+azure-identity = "1.19.1"
 azure-core-http-jdk-httpclient = "1.4.0"
-gcp-secretmanager = "2.104.0"
+gcp-secretmanager = "2.106.0"
 
 # Security Constraints (for dependency-check)
 log4j = "2.26.1"
@@ -63,7 +63,7 @@ lombok-plugin = "9.8.3"
 spotless-plugin = "8.12.0"
 spotbugs-plugin = "6.5.15"
 findsecbugs = "1.14.0"
-dependency-check-plugin = "13.0.0"
+dependency-check-plugin = "13.1.0"
 sonarqube-plugin = "7.6.0.18749"
 
 [libraries]
