@@ -48,7 +48,7 @@ testcontainers = "1.21.4"
 awaitility = "4.4.0"  # Updated from 4.2.2
 
 # Security
-aws-sdk = "2.60.4"
+aws-sdk = "2.61.3"
 azure-keyvault-secrets = "4.13.2"
 azure-identity = "1.19.0"
 azure-core-http-jdk-httpclient = "1.4.0"
