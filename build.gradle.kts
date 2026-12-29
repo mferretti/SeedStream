@@ -144,7 +144,7 @@ subprojects {
             // snappy-java: kafka-clients 4.4.0 (:cli/:benchmarks) pulls snappy-java 1.1.10.7,
             // vulnerable to GHSA-q233-g92q-qxp6 + GHSA-gwq9-9ffj-mvrv (high) and GHSA-xqrx-qh46-34m7
             // (medium), all <= 1.1.10.8 and fixed in 1.1.10.9. Force everywhere.
-            "org.xerial.snappy:snappy-java:1.1.10.12"
+            "org.xerial.snappy:snappy-java:1.1.10.13"
         )
     }
 
@@ -158,7 +158,7 @@ subprojects {
 
         // Force newer versions to address security vulnerabilities
         constraints {
-            implementation("com.google.protobuf:protobuf-java:4.37.0") // CVE-2024-7254
+            implementation("com.google.protobuf:protobuf-java:4.37.1") // CVE-2024-7254
         }
 
         // Logging
