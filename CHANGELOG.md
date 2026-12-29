@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **CI: Windows job for the Windows-only tests (#573)** — `FilePermissionValidatorTest` has two `@EnabledOnOs(OS.WINDOWS)` tests (`shouldNotWarnOnWindowsEvenForReadableFile`, `shouldSkipAllChecksOnWindows`) that the `ubuntu-latest` build always skipped, so the Windows branch of the permission validator was never exercised. A `windows-os-specific` job in `build.yml` now runs that test class on `windows-latest`, in parallel with the Linux build, and uploads its results as `test-results-windows`. The full suite stays on Linux: it needs Testcontainers (Linux containers), which Windows runners do not provide.
 
+### Security
+- **snappy-java force bumped 1.1.10.12 → 1.1.10.13 (#572)** — keeps the force in `build.gradle.kts` (added in #435 because kafka-clients 4.4.0 pulls snappy-java 1.1.10.7, vulnerable to GHSA-q233-g92q-qxp6, GHSA-gwq9-9ffj-mvrv and GHSA-xqrx-qh46-34m7) on the latest patch release. 1.1.10.13 fixes no new advisory: it adds a pure-Java BitShuffle fallback and build updates. The shipped `cli` and `benchmarks` runtimes resolve 1.1.10.13.
+
 ## [0.9.0] - 2026-12-14
 
 ### Highlights
