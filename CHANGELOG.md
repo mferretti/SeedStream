@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **CI: Windows job for the Windows-only tests (#573)** — `FilePermissionValidatorTest` has two `@EnabledOnOs(OS.WINDOWS)` tests (`shouldNotWarnOnWindowsEvenForReadableFile`, `shouldSkipAllChecksOnWindows`) that the `ubuntu-latest` build always skipped, so the Windows branch of the permission validator was never exercised. A `windows-os-specific` job in `build.yml` now runs that test class on `windows-latest`, in parallel with the Linux build, and uploads its results as `test-results-windows`. The full suite stays on Linux: it needs Testcontainers (Linux containers), which Windows runners do not provide.
+
 ## [0.9.0] - 2026-12-14
 
 ### Highlights
