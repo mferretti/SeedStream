@@ -61,3 +61,29 @@ jobs:
       with:
         name: build-reports
         path: '**/build/reports/'
+
+  # Runs the tests that JUnit only enables on Windows (@EnabledOnOs(OS.WINDOWS)), which the
+  # Linux job above always skips. Kept to the OS-specific test classes: the full suite needs
+  # Testcontainers (Linux containers), which Windows runners cannot provide.
+  windows-os-specific:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Set up JDK 21
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Run Windows-only tests
+      run: .\gradlew.bat :core:test --tests "com.datagenerator.core.security.FilePermissionValidatorTest"
+
+    - name: Upload test results
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: always()
+      with:
+        name: test-results-windows
+        path: 'core/build/test-results/test/*.xml'
